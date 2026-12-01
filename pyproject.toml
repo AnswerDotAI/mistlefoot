@@ -18,9 +18,9 @@ dependencies = ['fastcore', 'mistletoe']
 Repository = "https://github.com/AnswerDotAI/mistlefoot"
 Documentation = "https://AnswerDotAI.github.io/mistlefoot"
 
-[project.entry-points.nbdev]
-mistlefoot = "mistlefoot._modidx:d"
 
+[project.entry-points.fastship]
+mistlefoot = "mistlefoot._modidx:d"
 [project.optional-dependencies]
 dev = []
 
@@ -30,11 +30,17 @@ version = {attr = "mistlefoot.__version__"}
 [tool.setuptools.packages.find]
 include = ["mistlefoot"]
 
-[tool.nbdev]
-to_meta = ["export"]
-allowed_metadata_keys = ['solveit']
-allowed_cell_metadata_keys = ['solveit_ai']
-custom_sidebar = false
-
 [tool.chkstyle]
 skip_paths = ["_modidx.py"]
+
+[tool.fastship]
+to-meta = ["export"]
+allowed-metadata-keys = ['solveit']
+allowed-cell-metadata-keys = ['solveit_ai']
+math = "dollars"
+title = "mistlefoot"
+site-url = "https://AnswerDotAI.github.io/mistlefoot"
+description = "Extended markdown features for mistletoe, including subscript, superscript, highlighting, emojis, footnotes, task lists, and more."
+open-graph = true
+twitter-card = true
+toc = true
