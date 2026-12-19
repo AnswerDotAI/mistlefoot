@@ -4,7 +4,6 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mistlefoot"
-dynamic = ["version"]
 description = "Extended markdown features for mistletoe, including subscript, superscript, highlighting, emojis, footnotes, task lists, and more."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +12,7 @@ authors = [{name = "Jeremy Howard", email = "github@jhoward.fastmail.fm"}]
 keywords = ['nbdev', 'jupyter', 'notebook', 'python']
 classifiers = ["Natural Language :: English", "Intended Audience :: Developers", "Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
 dependencies = ['fastcore', 'mistletoe']
+version = "0.0.14"
 
 [project.urls]
 Repository = "https://github.com/AnswerDotAI/mistlefoot"
@@ -23,9 +23,6 @@ Documentation = "https://AnswerDotAI.github.io/mistlefoot"
 mistlefoot = "mistlefoot._modidx:d"
 [project.optional-dependencies]
 dev = []
-
-[tool.setuptools.dynamic]
-version = {attr = "mistlefoot.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["mistlefoot"]
