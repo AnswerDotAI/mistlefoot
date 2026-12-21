@@ -11,7 +11,7 @@ from threading import Lock
 from mistletoe import Document, span_token, token
 from mistletoe.html_renderer import HtmlRenderer
 from mistletoe.span_token import SpanToken
-from mistletoe.block_token import BlockToken, ListItem, List, reset_tokens, HTMLBlock, tokenize
+from mistletoe.block_token import BlockToken, ListItem, List, reset_tokens, HTMLBlock
 
 from html.parser import HTMLParser
 
@@ -105,25 +105,22 @@ class AttrLink(SpanToken):
 
 # %% #c2898abb
 class FencedDiv(BlockToken):
-    @staticmethod
-    def start(line): return bool(re.match(r'^:{3,}\s*(\{|$)', line.strip()))
+    _opening = re.compile(r'^\s*(:{3,})\s*(\{.*|$)')
 
-    @staticmethod
-    def read(lines):
-        line = next(lines)
-        stripped = line.strip()
-        n = len(stripped) - len(stripped.lstrip(':'))
-        attr_str = stripped[n:].strip()
+    @classmethod
+    def start(cls, line): return bool(cls._opening.match(line))
+    @classmethod
+    def read(cls, lines):
+        marker, attrs = cls._opening.match(next(lines)).groups()
         inner = []
         for line in lines:
-            if re.match(f'^:{{{n},}}\\s*$', line.strip()): break
+            if re.fullmatch(marker + ':*', line.strip()): break
             inner.append(line)
-        return n, attr_str, inner
+        return len(marker), attrs.strip(), inner
 
     def __init__(self, result):
-        n, attr_str, inner = result
-        self.attr_str = attr_str
-        self.children = Document('\n'.join(inner)).children if inner else []
+        _, self.attr_str, inner = result
+        self.children = Document(inner).children
 
 # %% #fb853efb
 class TagExtractor(HTMLParser):
@@ -144,7 +141,7 @@ def opening_tag(line):
 
 
 # %% #fdb920dd
-def _fence_state(line, fence=None):
+def _fence_state(line, fence):
     m = re.match(r'^\s*(`{3,5})', line)
     if not m: return fence
     s = m.group(1)
@@ -158,7 +155,6 @@ class LenientHtmlBlock(HTMLBlock):
 
     @classmethod
     def start(cls, line):
-        if line[:1] in (' ', '\t'): return super().start(line)
         if not line.startswith('<'): return super().start(line)
         tag,attrs = opening_tag(line)
         if tag and tag in (span_token._tags | cls._extra_tags):
@@ -212,18 +208,14 @@ class ExtendedHtmlRenderer(HtmlRenderer):
         return f'<div id="fn-{lbl}" class="footnote"><sup>{lbl}</sup> {token.content} <a href="#fnref-{lbl}">↩</a></div>\n'
     def render_list_item(self, token):
         inner = self.render_inner(token)
-        match = re.match(r'\[( |x|X)\] ', inner)
-        if not match: return f'<li>{inner}</li>\n'
-        checked = 'checked' if match.group(1).lower() == 'x' else ''
-        checkbox = f'<input type="checkbox" disabled {checked}>'
-        content = inner[match.end():]
-        return f'<li>{checkbox} {content}</li>\n'
+        if m := re.match(r'\[([ xX])\] ', inner):
+            checked = 'checked' if m[1]!=' ' else ''
+            inner = f'<input type="checkbox" disabled {checked}> {inner[m.end():]}'
+        return f'<li>{inner}</li>\n'
     def render_attr_link(self, token):
-        attrs = parse_attrs('{' + token.attr_str + '}')
-        return f'<a href="{token.target}"{attrs}>{token.text}</a>'
+        return f'<a href="{token.target}"{parse_attrs(token.attr_str)}>{token.text}</a>'
     def render_fenced_div(self, token):
-        attrs = parse_attrs(token.attr_str) if token.attr_str else ''
-        return f'<div{attrs}>\n{self.render_inner(token)}</div>\n'
+        return f'<div{parse_attrs(token.attr_str)}>\n{self.render_inner(token)}</div>\n'
 
     def __enter__(self):
         _render_lock.acquire()
@@ -257,10 +249,6 @@ def parse_attrs(text):
 # %% #eeb3170d
 @patch
 def render_heading(self:ExtendedHtmlRenderer, token):
-    inner = self.render_inner(token)
-    attr_match = re.search(r'\s*\{([^}]+)\}$', inner)
-    if attr_match:
-        attrs = parse_attrs(attr_match.group(0))
-        inner = inner[:attr_match.start()]
-        return f'<h{token.level}{attrs}>{inner}</h{token.level}>'
-    return f'<h{token.level}>{inner}</h{token.level}>'
+    inner,attrs = self.render_inner(token),''
+    if m := re.search(r'\s*\{([^}]+)\}$', inner): inner,attrs = inner[:m.start()],parse_attrs(m[1])
+    return f'<h{token.level}{attrs}>{inner}</h{token.level}>'
