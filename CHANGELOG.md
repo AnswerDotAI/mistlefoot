@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.0.14
+
+### Bug Fixes
+
+- Preserve paragraphs in fenced blocks ([#13](https://github.com/AnswerDotAI/mistlefoot/pull/13)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.0.13
 
 ### Bugs Squashed
@@ -68,4 +75,3 @@
 ## 0.0.1
 
 - init release
-
