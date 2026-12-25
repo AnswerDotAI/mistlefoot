@@ -235,16 +235,15 @@ def parse_attrs(text):
     if not text: return ''
     pattern = r'#([^}\s]+)|\.([^}\s]+)|([\w-]+)="([^"]*)"'
     id_,classes,attrs = '',[],{}
-    for match in re.finditer(pattern, text):
-        id_m,cls,key,val = match.groups()
-        if id_m: id_ = id_m
+    for ident,cls,key,val in re.findall(pattern, text):
+        if ident: id_ = ident
         elif cls: classes.append(cls)
-        elif key: attrs[key] = val
+        else: attrs[key] = val
     parts = []
-    if id_: parts.append(f'id="{id_}"')
-    if classes: parts.append(f'class="{" ".join(classes)}"')
-    for k,v in attrs.items(): parts.append(f'{k}="{v}"')
-    return ' ' + ' '.join(parts) if parts else ''
+    if id_: parts.append(('id', id_))
+    if classes: parts.append(('class', ' '.join(classes)))
+    parts.extend(attrs.items())
+    return ''.join(f' {k}="{v}"' for k,v in parts)
 
 # %% #eeb3170d
 @patch
